@@ -1,0 +1,4 @@
+
+# npm lockfiles — this repo's authoritative lockfile is yarn.lock
+package-lock.json
+remote-h5-worker-project/package-lock.json
