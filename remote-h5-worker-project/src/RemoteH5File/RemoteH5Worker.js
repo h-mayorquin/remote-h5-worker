@@ -131,6 +131,10 @@ const readCompoundWithRefs = (file, dataset, slice) => {
         )
         const rawBytes = Module.HEAPU8.slice(dataPtr, dataPtr + nbytes)
         const rows = []
+        // LINDI emits compound rows as positional arrays
+        // ([idx_start, count, {_REFERENCE:{path}}]), and neurosift's
+        // chainHelpers.extractCompoundRow indexes by [0], [1], [2]. We
+        // match that shape, not a named-field object.
         for (let i = 0; i < totalRows; i++) {
             const rowOffset = i * rowSize
             const view = new DataView(
@@ -138,16 +142,16 @@ const readCompoundWithRefs = (file, dataset, slice) => {
                 rawBytes.byteOffset + rowOffset,
                 rowSize,
             )
-            const row = {}
+            const row = []
             for (const member of meta.compound_type.members) {
                 const memberSlice = rawBytes.slice(
                     rowOffset + member.offset,
                     rowOffset + member.offset + member.size,
                 )
                 if (member.ref_type === 'object' || member.type === 7) {
-                    row[member.name] = refToWire(file, new Reference(memberSlice))
+                    row.push(refToWire(file, new Reference(memberSlice)))
                 } else {
-                    row[member.name] = parseScalarMember(view, member)
+                    row.push(parseScalarMember(view, member))
                 }
             }
             rows.push(row)
